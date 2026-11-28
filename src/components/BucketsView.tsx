@@ -18,9 +18,10 @@ interface BucketsViewProps {
   onMove: (id: string, bucket: Bucket) => void
   onRemove: (id: string) => void
   onBack: () => void
+  onFocus: () => void
 }
 
-function BucketsView({ thoughts, onMove, onRemove, onBack }: BucketsViewProps) {
+function BucketsView({ thoughts, onMove, onRemove, onBack, onFocus }: BucketsViewProps) {
   const [active, setActive] = useState<Bucket>('do-next')
 
   const activeTab = tabs.find((t) => t.id === active) ?? tabs[0]
@@ -58,6 +59,16 @@ function BucketsView({ thoughts, onMove, onRemove, onBack }: BucketsViewProps) {
           )
         })}
       </div>
+
+      {active === 'do-next' && items.length > 0 && (
+        <button
+          onClick={onFocus}
+          className="mt-6 w-full rounded-2xl bg-teal-500 px-5 py-4 text-left text-white transition-colors hover:bg-teal-600"
+        >
+          <span className="block text-base font-semibold">Focus on one</span>
+          <span className="mt-0.5 block text-sm opacity-80">Hide everything else and do just the next thing</span>
+        </button>
+      )}
 
       {items.length === 0 ? (
         <p className="mt-6 rounded-3xl border border-dashed border-stone-300 px-6 py-14 text-center text-stone-400">

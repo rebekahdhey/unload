@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Bucket, Thought } from '../types'
 
 interface BucketOption {
@@ -39,6 +39,12 @@ interface SortViewProps {
 
 function SortView({ thoughts, onSort, onUndo, onBack, onViewLists }: SortViewProps) {
   const [lastSortedId, setLastSortedId] = useState<string | null>(null)
+  const [isLeaving, setIsLeaving] = useState(false)
+  const timer = useRef<number | undefined>(undefined)
+
+  useEffect(() => {
+    return () => window.clearTimeout(timer.current)
+  }, [])
 
   const unsorted = thoughts.filter((t) => t.bucket === null)
   const current = unsorted[unsorted.length - 1]
@@ -46,10 +52,25 @@ function SortView({ thoughts, onSort, onUndo, onBack, onViewLists }: SortViewPro
   const progress = (sortedCount / (thoughts.length || 1)) * 100
   const countOf = (bucket: Bucket) => thoughts.filter((t) => t.bucket === bucket).length
 
+  const commit = (id: string, bucket: Bucket) => {
+    onSort(id, bucket)
+    setLastSortedId(id)
+    setIsLeaving(false)
+  }
+
   const handleSort = (bucket: Bucket) => {
-    if (!current) return
-    onSort(current.id, bucket)
-    setLastSortedId(current.id)
+    if (!current || isLeaving) return
+
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    if (bucket === 'let-go' && !prefersReducedMotion) {
+      setIsLeaving(true)
+      const id = current.id
+      timer.current = window.setTimeout(() => commit(id, bucket), 450)
+      return
+    }
+
+    commit(current.id, bucket)
   }
 
   const handleUndo = () => {
@@ -82,13 +103,18 @@ function SortView({ thoughts, onSort, onUndo, onBack, onViewLists }: SortViewPro
           style={{ width: `${progress}%` }}
         />
       </div>
-      <p className="mt-3 text-sm text-stone-500">
+      <p aria-live="polite" className="mt-3 text-sm text-stone-500">
         {sortedCount} of {thoughts.length} sorted
       </p>
 
       {current ? (
         <>
-          <div className="mt-10 flex min-h-48 items-center rounded-3xl bg-white p-8 shadow-sm ring-1 ring-black/5">
+          <div
+            key={current.id}
+            className={`mt-10 flex min-h-48 items-center rounded-3xl bg-white p-8 shadow-sm ring-1 ring-black/5 ${
+              isLeaving ? 'motion-safe:animate-float-away' : 'motion-safe:animate-rise'
+            }`}
+          >
             <p className="text-2xl font-medium leading-9 tracking-tight">{current.text}</p>
           </div>
 
@@ -97,7 +123,8 @@ function SortView({ thoughts, onSort, onUndo, onBack, onViewLists }: SortViewPro
               <button
                 key={option.id}
                 onClick={() => handleSort(option.id)}
-                className={`rounded-2xl px-5 py-4 text-left transition-colors ${option.className}`}
+                disabled={isLeaving}
+                className={`rounded-2xl px-5 py-4 text-left transition-colors disabled:opacity-60 ${option.className}`}
               >
                 <span className="block text-base font-semibold">{option.label}</span>
                 <span className="mt-0.5 block text-sm opacity-70">{option.hint}</span>
@@ -106,23 +133,22 @@ function SortView({ thoughts, onSort, onUndo, onBack, onViewLists }: SortViewPro
           </div>
         </>
       ) : (
-        <div className="mt-16 text-center">
+        <div className="mt-16 text-center motion-safe:animate-rise">
           <p className="text-5xl">🌿</p>
           <h2 className="mt-6 text-3xl font-semibold tracking-tight">All sorted.</h2>
           <p className="mt-3 text-stone-500">
             {countOf('do-next')} to do next · {countOf('later')} for later · {countOf('let-go')} let go
           </p>
-          
-          <div className='mt-8 flex items-center justify-center gap-3'>
+          <div className="mt-8 flex items-center justify-center gap-3">
             <button
               onClick={onViewLists}
-              className='rounded-full bg-stone-900 px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-stone-700'
-            > 
+              className="rounded-full bg-stone-900 px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-stone-700"
+            >
               See my lists
             </button>
             <button
               onClick={onBack}
-              className='rounded-full px-6 py-3 text-sm font-medium text-stone-500 transition-colors hover:bg-stone-200/60'
+              className="rounded-full px-6 py-3 text-sm font-medium text-stone-500 transition-colors hover:bg-stone-200/60"
             >
               Add more thoughts
             </button>

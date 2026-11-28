@@ -4,8 +4,9 @@ import BucketsView from './components/BucketsView'
 import SortView from './components/SortView'
 import ThoughtCard from './components/ThoughtCard'
 import { useThoughts } from './hooks/useThoughts'
+import FocusView from './components/FocusView'
 
-type View = 'capture' | 'sort' | 'buckets'
+type View = 'capture' | 'sort' | 'buckets' | 'focus'
 
 function App() {
   const { thoughts, dispatch } = useThoughts()
@@ -67,6 +68,20 @@ function App() {
           onMove={(id, bucket) => dispatch({ type: 'sort', id, bucket })}
           onRemove={(id) => dispatch({ type: 'remove', id })}
           onBack={() => setView('capture')}
+          onFocus={() => setView('focus')}
+        />
+      </div>
+    )
+  }
+
+  if (view === 'focus') {
+    return (
+      <div className="min-h-screen bg-stone-50 text-stone-900">
+        <FocusView
+          thoughts={thoughts}
+          onDone={(id) => dispatch({ type: 'remove', id })}
+          onNotNow={(id) => dispatch({ type: 'sort', id, bucket: 'later' })}
+          onBack={() => setView('buckets')}
         />
       </div>
     )
