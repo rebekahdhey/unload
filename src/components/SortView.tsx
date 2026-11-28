@@ -34,9 +34,10 @@ interface SortViewProps {
   onSort: (id: string, bucket: Bucket) => void
   onUndo: (id: string) => void
   onBack: () => void
+  onViewLists: () => void
 }
 
-function SortView({ thoughts, onSort, onUndo, onBack }: SortViewProps) {
+function SortView({ thoughts, onSort, onUndo, onBack, onViewLists }: SortViewProps) {
   const [lastSortedId, setLastSortedId] = useState<string | null>(null)
 
   const unsorted = thoughts.filter((t) => t.bucket === null)
@@ -111,12 +112,21 @@ function SortView({ thoughts, onSort, onUndo, onBack }: SortViewProps) {
           <p className="mt-3 text-stone-500">
             {countOf('do-next')} to do next · {countOf('later')} for later · {countOf('let-go')} let go
           </p>
-          <button
-            onClick={onBack}
-            className="mt-8 rounded-full bg-stone-900 px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-stone-700"
-          >
-            Add more thoughts
-          </button>
+          
+          <div className='mt-8 flex items-center justify-center gap-3'>
+            <button
+              onClick={onViewLists}
+              className='rounded-full bg-stone-900 px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-stone-700'
+            > 
+              See my lists
+            </button>
+            <button
+              onClick={onBack}
+              className='rounded-full px-6 py-3 text-sm font-medium text-stone-500 transition-colors hover:bg-stone-200/60'
+            >
+              Add more thoughts
+            </button>
+          </div>
         </div>
       )}
     </main>

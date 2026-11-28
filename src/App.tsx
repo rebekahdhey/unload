@@ -1,16 +1,20 @@
-import { useReducer, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import type { FormEvent, KeyboardEvent } from 'react'
+import BucketsView from './components/BucketsView'
 import SortView from './components/SortView'
 import ThoughtCard from './components/ThoughtCard'
-import { thoughtsReducer } from './reducer'
+import { useThoughts } from './hooks/useThoughts'
+
+type View = 'capture' | 'sort' | 'buckets'
 
 function App() {
-  const [thoughts, dispatch] = useReducer(thoughtsReducer, [])
-  const [view, setView] = useState<'capture' | 'sort'>('capture')
+  const { thoughts, dispatch } = useThoughts()
+  const [view, setView] = useState<View>('capture')
   const [text, setText] = useState('')
   const inputRef = useRef<HTMLTextAreaElement>(null)
 
   const unsorted = thoughts.filter((t) => t.bucket === null)
+  const sortedCount = thoughts.length - unsorted.length
 
   const addThought = () => {
     const trimmed = text.trim()
@@ -49,6 +53,20 @@ function App() {
           onSort={(id, bucket) => dispatch({ type: 'sort', id, bucket })}
           onUndo={(id) => dispatch({ type: 'unsort', id })}
           onBack={() => setView('capture')}
+          onViewLists={() => setView('buckets')}
+        />
+      </div>
+    )
+  }
+
+  if (view === 'buckets') {
+    return (
+      <div className="min-h-screen bg-stone-50 text-stone-900">
+        <BucketsView
+          thoughts={thoughts}
+          onMove={(id, bucket) => dispatch({ type: 'sort', id, bucket })}
+          onRemove={(id) => dispatch({ type: 'remove', id })}
+          onBack={() => setView('capture')}
         />
       </div>
     )
@@ -57,7 +75,17 @@ function App() {
   return (
     <div className="min-h-screen bg-stone-50 text-stone-900">
       <main className="mx-auto max-w-2xl px-6 pb-24 pt-24">
-        <p className="text-sm font-medium text-teal-600">Unload</p>
+        <div className="flex h-9 items-center justify-between">
+          <p className="text-sm font-medium text-teal-600">Unload</p>
+          {sortedCount > 0 && (
+            <button
+              onClick={() => setView('buckets')}
+              className="rounded-full bg-white px-4 py-2 text-sm font-medium text-stone-700 ring-1 ring-black/5 transition-colors hover:bg-stone-100"
+            >
+              Your lists · {sortedCount}
+            </button>
+          )}
+        </div>
 
         <h1 className="mt-3 text-4xl font-semibold tracking-tight sm:text-5xl">
           What's on your mind?
@@ -111,6 +139,10 @@ function App() {
             <ThoughtCard key={thought.id} thought={thought} />
           ))}
         </ul>
+
+        <p className="mt-16 text-center text-sm text-stone-400">
+          Saved on this device. Nothing leaves your browser.
+        </p>
       </main>
     </div>
   )
