@@ -1,21 +1,30 @@
-import { useRef, useState } from "react"
-import type { Thought } from "./types"
-import ThoughtCard from "./components/ThoughtCard"
+import { useReducer, useRef, useState } from 'react'
 import type { FormEvent, KeyboardEvent } from 'react'
+import SortView from './components/SortView'
+import ThoughtCard from './components/ThoughtCard'
+import { thoughtsReducer } from './reducer'
 
 function App() {
+  const [thoughts, dispatch] = useReducer(thoughtsReducer, [])
+  const [view, setView] = useState<'capture' | 'sort'>('capture')
   const [text, setText] = useState('')
-  const [thoughts, setThoughts] = useState<Thought[]>([])
   const inputRef = useRef<HTMLTextAreaElement>(null)
+
+  const unsorted = thoughts.filter((t) => t.bucket === null)
 
   const addThought = () => {
     const trimmed = text.trim()
     if (!trimmed) return
 
-    setThoughts((current) => [
-      { id: crypto.randomUUID(), text: trimmed, createdAt: Date.now(), bucket: null },
-      ...current,
-    ])
+    dispatch({
+      type: 'add',
+      thought: {
+        id: crypto.randomUUID(),
+        text: trimmed,
+        createdAt: Date.now(),
+        bucket: null,
+      },
+    })
     setText('')
     inputRef.current?.focus()
   }
@@ -32,9 +41,22 @@ function App() {
     }
   }
 
-  return(
+  if (view === 'sort') {
+    return (
+      <div className="min-h-screen bg-stone-50 text-stone-900">
+        <SortView
+          thoughts={thoughts}
+          onSort={(id, bucket) => dispatch({ type: 'sort', id, bucket })}
+          onUndo={(id) => dispatch({ type: 'unsort', id })}
+          onBack={() => setView('capture')}
+        />
+      </div>
+    )
+  }
+
+  return (
     <div className="min-h-screen bg-stone-50 text-stone-900">
-      <main className="mx-auto min-h-screen max-w-2xl flex-col justify-center px-6 py-16">
+      <main className="mx-auto max-w-2xl px-6 pb-24 pt-24">
         <p className="text-sm font-medium text-teal-600">Unload</p>
 
         <h1 className="mt-3 text-4xl font-semibold tracking-tight sm:text-5xl">
@@ -42,12 +64,12 @@ function App() {
         </h1>
 
         <p className="mt-4 text-lg leading-8 text-stone-500">
-          Get it out of your head and onto the pafe. No sorting, no pressure.
+          Get it out of your head and onto the page. No sorting, no pressure.
           We'll sort it together in a moment.
         </p>
 
         <form onSubmit={handleSubmit} className="mt-10">
-          <textarea 
+          <textarea
             ref={inputRef}
             rows={3}
             value={text}
@@ -56,26 +78,36 @@ function App() {
             placeholder="Type whatever is swirling around..."
             className="w-full resize-none rounded-3xl bg-white p-6 text-lg shadow-sm ring-1 ring-black/5 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-teal-400"
           />
+
           <div className="mt-4 flex items-center justify-between gap-4">
-            <button 
+            <button
               type="submit"
               className="rounded-full bg-stone-900 px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-stone-700"
             >
               Unload
             </button>
+            <p className="text-sm text-stone-400">Enter to add · Shift + Enter for a new line</p>
           </div>
         </form>
 
-        <div className="mt-12 h-6">
-          {thoughts.length > 0 && (
-            <p className="text-sm font-medium text-stone-500">
-              {thoughts.length} {thoughts.length === 1 ? 'thought' : 'thoughts'} out of your head
-            </p>
+        <div className="mt-12 flex h-9 items-center justify-between">
+          {unsorted.length > 0 && (
+            <>
+              <p className="text-sm font-medium text-stone-500">
+                {unsorted.length} {unsorted.length === 1 ? 'thought' : 'thoughts'} out of your head
+              </p>
+              <button
+                onClick={() => setView('sort')}
+                className="rounded-full bg-teal-500 px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-teal-600"
+              >
+                Sort them →
+              </button>
+            </>
           )}
         </div>
 
         <ul className="mt-4 space-y-3">
-          {thoughts.map((thought) => (
+          {unsorted.map((thought) => (
             <ThoughtCard key={thought.id} thought={thought} />
           ))}
         </ul>
